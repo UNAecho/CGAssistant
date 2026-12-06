@@ -27,12 +27,12 @@ jobs:
     # 这里统一用官方正式版拉取UNAecho的业务脚本。固定一个新版本来对应构建Windows 11的编译环境。
     - uses: actions/checkout@v7.0.1
       
-    - name: Add msbuild to PATH
+    - name: Add msbuild to PATH  # 将 Visual Studio 2022 的 MSBuild 加入 PATH，供后续编译使用。
       uses: microsoft/setup-msbuild@v1.1
       with:
         vs-version: '[17.0,18.0)'
 
-    - name: Install Qt
+    - name: Install Qt  # 安装编译桌面助手所需的 32 位 Qt 和构建工具。
       uses: jurplel/install-qt-action@v2.13.0
       with:
         version: 5.15.0
@@ -44,11 +44,11 @@ jobs:
         cached: false # ${{ steps.cache-qt.outputs.cache-hit }}
         tools : 'tools_qtcreator,9.,qt.tools.qtcreator'
         
-    - name: Initialize dependencies
+    - name: Initialize dependencies  # 拉取 qhttp、RapidJSON、Boost 及其子模块的源码。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: git submodule update --init --recursive
 
-    - name: Initialize qhttp
+    - name: Initialize qhttp  # 下载 qhttp 用来解析 HTTP 的 http-parser 库。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         cd qhttp
@@ -57,14 +57,14 @@ jobs:
         git clone https://github.com/nodejs/http-parser.git
       shell: cmd
 
-    - name: Initialize boost
+    - name: Initialize boost  # 生成编译 Boost 所需的 b2 工具。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         cd boost
         bootstrap.bat
       shell: cmd
 
-    - name: Build boost
+    - name: Build boost  # 编译项目依赖的 32 位 Boost 静态库。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         for /f "usebackq tokens=*" %%i in (`vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
@@ -78,11 +78,11 @@ jobs:
         )
       shell: cmd
 
-    - name: Build CGAHook
+    - name: Build CGAHook  # 编译底层客户端接口模块，生成 CGAHook.dll。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=v142
 
-    - name: Build qhttp
+    - name: Build qhttp  # 编译 HTTP 库，并将 qhttp.dll 复制到 build 目录。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         for /f "usebackq tokens=*" %%i in (`vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
@@ -98,7 +98,7 @@ jobs:
         )
       shell: cmd
 
-    - name: Build CGAssistant
+    - name: Build CGAssistant  # 编译 Qt 桌面助手，并将 CGAssistant.exe 复制到 build 目录。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         for /f "usebackq tokens=*" %%i in (`vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
@@ -114,37 +114,37 @@ jobs:
         )
       shell: cmd
 
-    - name: Setup node environment
+    - name: Setup node environment  # 准备编译原生扩展和运行业务脚本所需的 32 位 Node.js。
       uses: actions/setup-node@v2
       with:
         node-version: '20.11.1'
         architecture: 'x86'
 
-    - name: Install node-gyp
+    - name: Install node-gyp  # 安装用于编译 Node.js 原生扩展的 node-gyp 工具。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: npm install -g node-gyp
 
-    - name: Build node-gyp
+    - name: Build node-gyp  # 编译 CGANode，生成业务脚本调用的原生扩展 node_cga.node。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: build-nodegyp.bat
       shell: cmd
 
-    - name: Deploy qt and msvc redistribution
+    - name: Deploy qt and msvc redistribution  # 用 windeployqt 将桌面助手所需的运行库和 Qt 插件收集到 build 目录。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: windeploy.bat
       shell: cmd
  
-    - name: Create Output directory
+    - name: Create Output directory  # 创建 Output 目录，集中存放待打包的文件。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: mkdir Output
       shell: cmd
 
-    - name: Copy Build to Output
+    - name: Copy Build to Output  # 将编译产物和运行库从 build 复制到 Output。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: xcopy "build" "Output" /y /e
       shell: cmd
 
-    - name: Copy node.exe
+    - name: Copy node.exe  # 把 node.exe 复制到 Output，供发布包中的业务脚本使用。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         echo "Current PATH: $env:PATH"
@@ -153,28 +153,28 @@ jobs:
         Copy-Item -Path $nodePath -Destination "Output/node.exe" -Force
       shell: pwsh
 
-    - name: Checkout CGAssistantJS
+    - name: Checkout CGAssistantJS  # 拉取 UNAecho/CGAssistantJS 默认分支的业务脚本，供后续打包。
       # 和上面的checkout改动理由一样，本质上是在与作者逻辑一样的情况下，固定一个较新的版本应对Windows 11的编译环境
       uses: actions/checkout@v7.0.1
       with:
         repository: 'UNAecho/CGAssistantJS'
         path: 'CGAssistantJS'
 
-    - name: npm install in CGAssistantJS
+    - name: npm install in CGAssistantJS  # 在业务脚本目录安装 package.json 声明的 npm 依赖。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         cd CGAssistantJS
         npm install
       shell: cmd
 
-    - name: Copy CGAssistantJS to Output
+    - name: Copy CGAssistantJS to Output  # 把脚本仓库和已安装的依赖复制到 Output，覆盖同名文件。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         chcp 936
         xcopy "CGAssistantJS" "Output" /y /e
       shell: cmd
 
-    - name: Zipping All
+    - name: Zipping All  # 将 Output 中的程序、运行库和业务脚本打成 ZIP 包。
       # 本质上是发布最后一步，把编译好的文件打包成zip包。
       # 原作者hzqst也是fork了vimtor/action-zip，修改了dist/index.js，增加了ZIP条目的UTF-8标记。
       # 为了保持和hzqst的逻辑一致，我也fork了作者的action-zip项目。
@@ -185,7 +185,7 @@ jobs:
         files: Output/
         dest: CGAssistant-windows-x86-win10.zip
 
-    - name: Create Release
+    - name: Create Release  # 创建或更新当前标签对应的 GitHub Release，并上传 ZIP 包。
       uses: softprops/action-gh-release@v1
       if: startsWith(github.ref, 'refs/tags/')
       with:
