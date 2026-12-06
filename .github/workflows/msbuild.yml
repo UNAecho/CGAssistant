@@ -19,16 +19,18 @@ env:
 
 jobs:
   build:
-    runs-on: windows-2019
-    if: github.repository == 'hzqst/CGAssistant'
+    runs-on: windows-2022
+    if: github.repository == 'UNAecho/CGAssistant'
 
     steps:
-    - uses: hzqst/checkout@v2.3.4
+    # 原作者hzqst使用自己的v2.3.4版本。与官方的v2.3.4版本，也就是5a4ac90提交完全一致。
+    # 这里统一用官方正式版拉取UNAecho的业务脚本。固定一个新版本来对应构建Windows 11的编译环境。
+    - uses: actions/checkout@v7.0.1
       
     - name: Add msbuild to PATH
       uses: microsoft/setup-msbuild@v1.1
       with:
-        vs-version: '[15.9,16.12)'
+        vs-version: '[17.0,18.0)'
 
     - name: Install Qt
       uses: jurplel/install-qt-action@v2.13.0
@@ -152,9 +154,10 @@ jobs:
       shell: pwsh
 
     - name: Checkout CGAssistantJS
-      uses: hzqst/checkout@main
+      # 和上面的checkout改动理由一样，本质上是在与作者逻辑一样的情况下，固定一个较新的版本应对Windows 11的编译环境
+      uses: actions/checkout@v7.0.1
       with:
-        repository: 'hzqst/CGAssistantJS'
+        repository: 'UNAecho/CGAssistantJS'
         path: 'CGAssistantJS'
 
     - name: npm install in CGAssistantJS
@@ -172,7 +175,12 @@ jobs:
       shell: cmd
 
     - name: Zipping All
-      uses: hzqst/action-zip@master
+      # 本质上是发布最后一步，把编译好的文件打包成zip包。
+      # 原作者hzqst也是fork了vimtor/action-zip，修改了dist/index.js，增加了ZIP条目的UTF-8标记。
+      # 为了保持和hzqst的逻辑一致，我也fork了作者的action-zip项目。
+      # 不过，hzqst对于官方的改动其实不大，主要是增加了ZIP条目的UTF-8标记。
+      # 理论上可以整理作者的改动，直接在官方的vimtor/action-zip上增加ZIP条目的UTF-8标记，然后再重新生成dist/index.js。
+      uses: UNAecho/action-zip@master
       with:
         files: Output/
         dest: CGAssistant-windows-x86-win10.zip
