@@ -153,11 +153,12 @@ jobs:
         Copy-Item -Path $nodePath -Destination "Output/node.exe" -Force
       shell: pwsh
 
-    - name: Checkout CGAssistantJS  # 拉取 UNAecho/CGAssistantJS 默认分支的业务脚本，供后续打包。
+    - name: Checkout CGAssistantJS  # 从 UNAecho/CGAssistantJS 的 agent_rebuild 分支拉取待打包的业务脚本。
       # 和上面的checkout改动理由一样，本质上是在与作者逻辑一样的情况下，固定一个较新的版本应对Windows 11的编译环境
       uses: actions/checkout@v7.0.1
       with:
         repository: 'UNAecho/CGAssistantJS'
+        ref: agent_rebuild
         path: 'CGAssistantJS'
 
     - name: npm install in CGAssistantJS  # 在业务脚本目录安装 package.json 声明的 npm 依赖。
