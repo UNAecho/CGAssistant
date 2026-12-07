@@ -26,7 +26,18 @@ This project is licensed under MIT License, however if it is otherwise stated be
 
 [Wiki](https://github.com/hzqst/CGAssistant/wiki)
 
-## Build Requirement
+## Build with GitHub Actions
+
+GitHub-hosted Windows runners compile and package the x86 releases. You do not need to install Visual Studio, Qt, or Node.js locally to build from source. [Windows 10 workflow](.github/workflows/msbuild.yml) · [Windows 7 workflow](.github/workflows/msbuild_win7.yml)
+
+The Windows 10 and Windows 11 x86 package builds in `UNAecho/CGAssistant` on the `windows-2022` runner. It uses MSBuild from Visual Studio 2022. [Runner software inventory](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md)
+
+Push a version tag starting with `v`, such as `v1.2.3`, to `UNAecho/CGAssistant` to trigger the build. Follow the build in **Actions** and download the ZIP from the matching release under **Releases** after the build succeeds.
+
+<details>
+<summary>Original local build instructions (reference only)</summary>
+
+### Local build requirements
 
 1. [Visual Studio 2019, with vc142 toolset, with Windows SDK](https://visualstudio.microsoft.com/)
 
@@ -36,7 +47,7 @@ This project is licensed under MIT License, however if it is otherwise stated be
 
 4. [node-gyp](https://www.npmjs.com/package/node-gyp)
 
-## Build Instruction
+### Local build steps
 
 Let's assume that you have all requirements installed correctly.
 
@@ -59,3 +70,5 @@ Let's assume that you have all requirements installed correctly.
 8. Run `windeploy.bat`
 
 Now you have all compiled binaries copied into `build` directory if no error occured.
+
+</details>

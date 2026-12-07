@@ -30,7 +30,22 @@ CGAssistant 是一个免费开源的用于游戏“CrossGate”的自动化程�
 
 [使用攻略](https://github.com/hzqst/CGAssistant/wiki)
 
-## 编译前置需求
+## 使用 GitHub Actions 云端编译
+
+本项目在 GitHub 托管的 Windows 运行器上编译和打包 x86 发行版，本机无需安装 Visual Studio、Qt 或 Node.js 来编译源码。[Win10 工作流](.github/workflows/msbuild.yml) · [Win7 工作流](.github/workflows/msbuild_win7.yml)
+
+面向 Windows 10 和 Windows 11 的 x86 发布包在 `UNAecho/CGAssistant` 仓库构建。工作流使用 `windows-2022` 镜像和 Visual Studio 2022 的 MSBuild。Windows SDK 版本统一在工作流顶部的 `WINDOWS_SDK_VERSION` 中设置。此前 CGAHook 使用 SDK `10.0.26100.0` 时，`winnt.h` 与项目的 `MINT.h` 重复定义了结构体（`C2011`）。[运行器软件清单](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md)
+
+若 `Build boost` 日志中第一个被跳过的 `.obj` 提示缺少 `msvc-setup.nup`，先核对工具集版本。VS 2022 在 Boost 命令中对应 `msvc-14.3`，在 MSBuild 命令中对应 `v143`。
+
+若 `Build node-gyp` 在 `undici` 中报 `reading 'bind'`，可在 `Install node-gyp` 日志的 `EBADENGINE` 警告中对照 `required` 和 `current`，确认 node-gyp 是否支持当前 Node.js 版本。
+
+向 `UNAecho/CGAssistant` 推送以 `v` 开头的版本标签（如 `v1.2.3`）即可触发构建。在仓库的 **Actions** 页面查看日志，构建成功后从 **Releases** 页面下载该标签对应的 ZIP 包。
+
+<details>
+<summary>原有本地编译说明（仅供查阅）</summary>
+
+### 编译前置需求
 
 1. [Visual Studio 2019, 和 vc142 工具集, 和 Windows SDK](https://visualstudio.microsoft.com/)
 
@@ -40,7 +55,7 @@ CGAssistant 是一个免费开源的用于游戏“CrossGate”的自动化程�
 
 4. [node-gyp](https://www.npmjs.com/package/node-gyp)
 
-## 编译
+### 本地编译步骤
 
 假设你已经成功安装了所有的前置需求
 
@@ -63,3 +78,5 @@ CGAssistant 是一个免费开源的用于游戏“CrossGate”的自动化程�
 8. 运行 `windeploy.bat`
 
 如果没有错误发生，那么所有编译好的二进制文件应该都会在 "build" 目录下。
+
+</details>
