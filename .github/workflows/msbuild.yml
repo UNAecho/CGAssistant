@@ -19,7 +19,7 @@ env:
 
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-2022  # 镜像已安装 VS 2022 和项目使用的 Windows SDK 10.0.17763.0。
     if: github.repository == 'UNAecho/CGAssistant'
 
     steps:
@@ -30,19 +30,25 @@ jobs:
     - name: Add msbuild to PATH  # 将 Visual Studio 2022 的 MSBuild 加入 PATH，供后续编译使用。
       uses: microsoft/setup-msbuild@v1.1
       with:
-        vs-version: '[17.0,18.0)'
+        vs-version: '[17.0,18.0)'  # VS 2022 的主版本是 17，允许使用该系列的维护更新。
+
+    - name: Set up Python for Qt  # 准备 Qt 安装器使用的 Python。
+      uses: actions/setup-python@v6.1.0
+      with:
+        python-version: '3.9.13'  # pyzstd 提供 Python 3.9 的 Windows 预编译包，可直接安装。
 
     - name: Install Qt  # 安装编译桌面助手所需的 32 位 Qt 和构建工具。
       uses: jurplel/install-qt-action@v2.13.0
       with:
-        version: 5.15.0
+        setup-python: 'false'  # 让 Qt 安装器沿用上一步指定的 Python。
+        version: 5.15.0  # 项目使用 Qt 5 的 qmake，这个版本提供所需的 32 位桌面库。
         host: windows
         target: desktop
-        arch: win32_msvc2019
+        arch: win32_msvc2019  # Qt 官方用 MSVC 2019 编译这个 32 位包，VS 2022 的 v143 可以链接它。
         install-deps: # optional, default is true
         modules: # optional
         cached: false # ${{ steps.cache-qt.outputs.cache-hit }}
-        tools : 'tools_qtcreator,9.,qt.tools.qtcreator'
+        tools : 'tools_qtcreator,9.,qt.tools.qtcreator'  # 使用 Qt Creator 9 附带的 jom.exe 编译 qhttp 和桌面程序。
         
     - name: Initialize dependencies  # 拉取 qhttp、RapidJSON、Boost 及其子模块的源码。
       working-directory: ${{env.GITHUB_WORKSPACE}}
@@ -57,14 +63,14 @@ jobs:
         git clone https://github.com/nodejs/http-parser.git
       shell: cmd
 
-    - name: Initialize boost  # 生成编译 Boost 所需的 b2 工具。
+    - name: Initialize boost  # Boost 1.72.0 的脚本不接受 vc143，保持默认方式生成 b2。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         cd boost
         bootstrap.bat
       shell: cmd
 
-    - name: Build boost  # 编译项目依赖的 32 位 Boost 静态库。
+    - name: Build boost  # Boost 1.72.0 保持 msvc-14.2，Windows 2022 镜像提供 v142 兼容工具集。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         for /f "usebackq tokens=*" %%i in (`vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
@@ -80,7 +86,7 @@ jobs:
 
     - name: Build CGAHook  # 编译底层客户端接口模块，生成 CGAHook.dll。
       working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=v142
+      run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=v142  # 项目原有工具集，Windows 2022 镜像提供对应的兼容工具集。
 
     - name: Build qhttp  # 编译 HTTP 库，并将 qhttp.dll 复制到 build 目录。
       working-directory: ${{env.GITHUB_WORKSPACE}}
