@@ -63,14 +63,14 @@ jobs:
         git clone https://github.com/nodejs/http-parser.git
       shell: cmd
 
-    - name: Initialize boost  # Boost 1.72.0 的脚本不接受 vc143，保持默认方式生成 b2。
+    - name: Initialize boost  # 用子模块锁定的 Boost 1.85.0 自带的 bootstrap.bat 生成 b2。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         cd boost
         bootstrap.bat
       shell: cmd
 
-    - name: Build boost  # Boost 1.72.0 保持 msvc-14.2，Windows 2022 镜像提供 v142 兼容工具集。
+    - name: Build boost  # 用 VS 2022 对应的 msvc-14.3 编译 32 位 Boost 库。
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: |
         for /f "usebackq tokens=*" %%i in (`vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
@@ -79,14 +79,14 @@ jobs:
         if exist "%InstallDir%\Common7\Tools\vsdevcmd.bat" (  
           "%InstallDir%\Common7\Tools\vsdevcmd.bat" -arch=x86 -winsdk=10.0.17763.0
           cd boost
-          b2 --toolset=msvc-14.2 --with-date_time --with-thread --with-container --with-system --with-locale --with-serialization --with-regex --stagedir="stage" link=static variant=release address-model=32 stage
-          b2 --toolset=msvc-14.2 --with-date_time --with-thread --with-container --with-system --with-locale --with-serialization --with-regex --stagedir="stage" runtime-link=static link=static variant=release address-model=32 stage
+          b2 --toolset=msvc-14.3 --with-date_time --with-thread --with-container --with-system --with-locale --with-serialization --with-regex --stagedir="stage" link=static variant=release address-model=32 stage
+          b2 --toolset=msvc-14.3 --with-date_time --with-thread --with-container --with-system --with-locale --with-serialization --with-regex --stagedir="stage" runtime-link=static link=static variant=release address-model=32 stage
         )
       shell: cmd
 
     - name: Build CGAHook  # 编译底层客户端接口模块，生成 CGAHook.dll。
       working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=v142  # 项目原有工具集，Windows 2022 镜像提供对应的兼容工具集。
+      run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=v143  # 与上一步的工具集一致，链接时会选用对应的 vc143 版 Boost 库。
 
     - name: Build qhttp  # 编译 HTTP 库，并将 qhttp.dll 复制到 build 目录。
       working-directory: ${{env.GITHUB_WORKSPACE}}
