@@ -10,6 +10,7 @@ on:
 
 env:
   WINDOWS_SDK_VERSION: '10.0.17763.0'  # SDK 26100 的 winnt.h 与 CGAHook 的 MINT.h 重复定义了结构体。
+  MSVC_TOOLSET: v143  # VS 2022 的工具集，同时用于选择配套的 x86 运行库安装程序。
 
   # Path to the solution file relative to the root of the project.
   SOLUTION_FILE_PATH: .
@@ -88,7 +89,7 @@ jobs:
 
     - name: Build CGAHook  # 编译底层客户端接口模块，生成 CGAHook.dll。
       working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=${{ env.WINDOWS_SDK_VERSION }}  # v143 与 Boost 一致，显式指定 SDK 以覆盖项目的自动选择。
+      run: MSBuild.exe CGAssistant.sln /t:CGAHook /p:Configuration=Release /p:Platform="x86" /p:PlatformToolset=${{ env.MSVC_TOOLSET }} /p:WindowsTargetPlatformVersion=${{ env.WINDOWS_SDK_VERSION }}  # 显式指定 SDK 以覆盖项目的自动选择。
 
     - name: Build qhttp  # 编译 HTTP 库，并将 qhttp.dll 复制到 build 目录。
       working-directory: ${{env.GITHUB_WORKSPACE}}
@@ -137,10 +138,20 @@ jobs:
       run: build-nodegyp.bat
       shell: cmd
 
-    - name: Deploy qt and msvc redistribution  # 用 windeployqt 将桌面助手所需的运行库和 Qt 插件收集到 build 目录。
-      working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: windeploy.bat
+    - name: Deploy Qt  # 收集桌面助手的 Qt 库和插件，VC++ 由下一步打包。
+      working-directory: build
+      run: windeployqt --no-compiler-runtime CGAssistant.exe
       shell: cmd
+
+    - name: Copy x86 VC++ Redistributable  # 从 GitHub 运行器上本次编译使用的 Visual Studio 工具集中取得微软的 vc_redist.x86.exe。
+      # 安装程序先复制到 build，随后与 CGAssistant.exe 一起打入发布 ZIP 的根目录。
+      # CGA是 32 位程序，在 64 位 Windows 上也需要 x86 运行库。
+      # 新电脑缺少 x86 运行库或版本过旧时，运行随包安装程序一次即可。已安装同版或更新版本时，可直接启动助手。
+      run: |
+        $vsPath = .\vswhere.exe -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        $installer = Join-Path $vsPath 'VC\Redist\MSVC\${{ env.MSVC_TOOLSET }}\vc_redist.x86.exe'
+        Copy-Item -LiteralPath $installer -Destination build
+      shell: pwsh
  
     - name: Create Output directory  # 创建 Output 目录，集中存放待打包的文件。
       working-directory: ${{env.GITHUB_WORKSPACE}}

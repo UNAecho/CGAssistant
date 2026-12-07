@@ -42,6 +42,14 @@ CGAssistant 是一个免费开源的用于游戏“CrossGate”的自动化程�
 
 向 `UNAecho/CGAssistant` 推送以 `v` 开头的版本标签（如 `v1.2.3`）即可触发构建。在仓库的 **Actions** 页面查看日志，构建成功后从 **Releases** 页面下载该标签对应的 ZIP 包。
 
+### 在 Windows 10/11 上运行发布包
+
+将 ZIP 解压到新目录。助手是 32 位程序，64 位 Windows 也需要 **x86** 版 VC++ v14 运行库。若已安装的 x86 运行库与构建工具版本相同或更新，可直接启动 `CGAssistant.exe`。缺少运行库或版本过旧时，先运行 ZIP 根目录的 `vc_redist.x86.exe` 安装或更新一次。[微软 VC++ 版本兼容性说明](https://learn.microsoft.com/zh-cn/cpp/porting/binary-compat-2015-2017?view=msvc-170)
+
+构建从本次 Visual Studio 工具集取得 x86 安装程序，Windows 10/11 提供 `ucrtbase.dll`。若直接覆盖旧目录，旧文件可能留在 EXE 旁边，请移走 `msvcp140.dll`、`msvcp140_1.dll`、`msvcp140_2.dll` 和 `vcruntime140.dll`。游戏登录器 `POLCN_Launcher.exe` 单独依赖 VC++ 7.1，随包的 7.1 DLL 需要保留。
+
+若点击“获取子账号列表”后游戏仍在、助手闪退，可查看助手运行目录的 `minidump.mdmp`。本次使用 MSVC 14.44 构建的助手加载了旧版 `msvcp140.dll` 14.0.24215.1，在 `_Mtx_lock` 中读取空指针（`0xC0000005`）。移走上述旧 DLL 后，助手加载系统的 x86 运行库 14.51，同一操作恢复正常。
+
 <details>
 <summary>原有本地编译说明（仅供查阅）</summary>
 
