@@ -130,7 +130,7 @@ jobs:
 
     - name: Install node-gyp  # 安装用于编译 Node.js 原生扩展的 node-gyp 工具。
       working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: npm install -g node-gyp
+      run: npm install -g node-gyp@11.5.0  # 该版本支持上一步固定的 Node.js 20.11.1。
 
     - name: Build node-gyp  # 编译 CGANode，生成业务脚本调用的原生扩展 node_cga.node。
       working-directory: ${{env.GITHUB_WORKSPACE}}
